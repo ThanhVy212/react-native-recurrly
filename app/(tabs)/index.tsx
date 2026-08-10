@@ -2,16 +2,20 @@ import "@/global.css";
 import {FlatList, Image, Text, View} from "react-native";
 import {formatCurrency, SafeAreaView} from "@/lib/utils";
 import images from "@/constants/images"
-import {HOME_BALANCE, HOME_SUBSCRIPTIONS, HOME_USER, UPCOMING_SUBSCRIPTIONS} from "@/constants/data";
+import {HOME_BALANCE, HOME_SUBSCRIPTIONS, UPCOMING_SUBSCRIPTIONS} from "@/constants/data";
 import {icons} from "@/constants/icons";
 import dayjs from "dayjs";
 import ListHeading from "@/components/ListHeading";
 import UpcomingSubscriptionCard from "@/components/UpcomingSubscriptionCard";
 import SubscriptionCard from "@/components/SubscriptionCard";
 import {useState} from "react";
+import { useUser } from '@clerk/expo';
 
 export default function App() {
+    const { user } = useUser();
     const [expandedSubscriptionId, setExpandedSubscriptionId] = useState<string | null>(null);
+
+    const displayName = user?.fullName || user?.firstName || user?.emailAddresses[0]?.emailAddress || 'User';
 
     return (
         <SafeAreaView className="flex-1 p-5 bg-background">
@@ -20,8 +24,11 @@ export default function App() {
                         <>
                             <View className="home-header">
                                 <View className="home-user">
-                                    <Image source={images.avatar} className="home-avatar" />
-                                    <Text className="home-user-name">{HOME_USER.name}</Text>
+                                    <Image
+                                        source={user?.imageUrl ? { uri: user.imageUrl } : images.avatar}
+                                        className="home-avatar"
+                                    />
+                                    <Text className="home-user-name">{displayName}</Text>
                                 </View>
 
                                 <Image source={icons.add} className="home-add-icon" />
