@@ -1,8 +1,8 @@
 import "@/global.css";
-import {FlatList, Image, Text, View} from "react-native";
+import {FlatList, Image, Pressable, Text, View} from "react-native";
 import {formatCurrency, SafeAreaView} from "@/lib/utils";
 import images from "@/constants/images"
-import {HOME_BALANCE, HOME_SUBSCRIPTIONS, UPCOMING_SUBSCRIPTIONS} from "@/constants/data";
+import {HOME_BALANCE, UPCOMING_SUBSCRIPTIONS} from "@/constants/data";
 import {icons} from "@/constants/icons";
 import dayjs from "dayjs";
 import ListHeading from "@/components/ListHeading";
@@ -11,11 +11,15 @@ import SubscriptionCard from "@/components/SubscriptionCard";
 import {useState} from "react";
 import { useUser } from '@clerk/expo';
 import { usePostHog } from 'posthog-react-native';
+import CreateSubscriptionModal from "@/components/CreateSubscriptionModal";
+import { useSubscriptionStore } from "@/lib/subscriptionStore";
 
 export default function App() {
     const { user } = useUser();
     const posthog = usePostHog();
     const [expandedSubscriptionId, setExpandedSubscriptionId] = useState<string | null>(null);
+    const [isModalVisible, setIsModalVisible] = useState(false);
+    const { subscriptions, addSubscription } = useSubscriptionStore();
 
     const handleSubscriptionPress = (subscription: Subscription) => {
         const isExpanded = expandedSubscriptionId !== subscription.id;
@@ -28,6 +32,17 @@ export default function App() {
             action: isExpanded ? 'expanded' : 'collapsed',
         });
     };
+
+    const handleCreateSubscription = (newSubscription: Subscription) => {
+        addSubscription(newSubscription);
+        posthog.capture('subscription_created', {
+            subscription_name: newSubscription.name,
+            subscription_price: newSubscription.price,
+            subscription_frequency: newSubscription.frequency ?? null,
+            subscription_category: newSubscription.category ?? null,
+        });
+    };
+
 
     const displayName = user?.fullName || user?.firstName || user?.emailAddresses[0]?.emailAddress || 'User';
 
@@ -45,7 +60,9 @@ export default function App() {
                                     <Text className="home-user-name">{displayName}</Text>
                                 </View>
 
-                                <Image source={icons.add} className="home-add-icon" />
+                                <Pressable onPress={() => setIsModalVisible(true)}>
+                                    <Image source={icons.add} className="home-add-icon" />
+                                </Pressable>
                             </View>
 
                             <View className="home-balance-card">
@@ -75,7 +92,7 @@ export default function App() {
                             <ListHeading title="All Subscriptions" />
                         </>
                     )}
-                    data={HOME_SUBSCRIPTIONS}
+                    data={subscriptions}
                     renderItem={({item}) => (
                         <SubscriptionCard
                             {...item}
@@ -89,6 +106,12 @@ export default function App() {
                     ListEmptyComponent={<Text className="home-empty-state">No subscriptions yet.</Text>}
                     contentContainerClassName="pb-20"
                 />
+
+            <CreateSubscriptionModal
+                visible={isModalVisible}
+                onClose={() => setIsModalVisible(false)}
+                onSubmit={handleCreateSubscription}
+            />
         </SafeAreaView>
     );
 }
