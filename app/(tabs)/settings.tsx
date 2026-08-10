@@ -1,10 +1,11 @@
 import {View, Text} from 'react-native'
+import {SafeAreaView} from "@/lib/utils";
 
 const Settings = () => {
     return (
-        <View>
+        <SafeAreaView className="flex-1 p-5 bg-background">
             <Text>Settings</Text>
-        </View>
+        </SafeAreaView>
     )
 }
 export default Settings
