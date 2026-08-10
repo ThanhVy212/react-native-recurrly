@@ -10,10 +10,24 @@ import UpcomingSubscriptionCard from "@/components/UpcomingSubscriptionCard";
 import SubscriptionCard from "@/components/SubscriptionCard";
 import {useState} from "react";
 import { useUser } from '@clerk/expo';
+import { usePostHog } from 'posthog-react-native';
 
 export default function App() {
     const { user } = useUser();
+    const posthog = usePostHog();
     const [expandedSubscriptionId, setExpandedSubscriptionId] = useState<string | null>(null);
+
+    const handleSubscriptionPress = (subscription: Subscription) => {
+        const isExpanded = expandedSubscriptionId !== subscription.id;
+
+        setExpandedSubscriptionId(isExpanded ? subscription.id : null);
+        posthog.capture('subscription_details_toggled', {
+            subscription_id: subscription.id,
+            subscription_category: subscription.category ?? null,
+            subscription_status: subscription.status ?? null,
+            action: isExpanded ? 'expanded' : 'collapsed',
+        });
+    };
 
     const displayName = user?.fullName || user?.firstName || user?.emailAddresses[0]?.emailAddress || 'User';
 
@@ -66,7 +80,7 @@ export default function App() {
                         <SubscriptionCard
                             {...item}
                             expanded={expandedSubscriptionId === item.id}
-                            onPress={() => setExpandedSubscriptionId((currentId) => (currentId === item.id ? null : item.id))}
+                            onPress={() => handleSubscriptionPress(item)}
                         />
                     )}
                     extraData={expandedSubscriptionId}

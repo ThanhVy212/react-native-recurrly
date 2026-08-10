@@ -1,14 +1,18 @@
 import {Text, View, Pressable, Image } from 'react-native'
 import {SafeAreaView} from "@/lib/utils";
 import { useClerk, useUser } from '@clerk/expo';
+import { usePostHog } from 'posthog-react-native';
 import images from '@/constants/images';
 
 const Settings = () => {
     const { signOut } = useClerk();
     const { user } = useUser();
+    const posthog = usePostHog();
 
     const handleSignOut = async () => {
         await signOut();
+        posthog.capture('sign_out_completed');
+        posthog.reset();
     };
 
     const displayName = user?.fullName || user?.firstName || user?.emailAddresses[0]?.emailAddress || 'User';
