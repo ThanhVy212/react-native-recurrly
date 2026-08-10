@@ -4,6 +4,7 @@ import { useSignIn } from '@clerk/expo';
 import { useState } from 'react';
 import { SafeAreaView as RNSafeAreaView } from 'react-native-safe-area-context';
 import { styled } from 'nativewind';
+import { posthog } from '@/lib/posthog';
 
 const SafeAreaView = styled(RNSafeAreaView);
 
@@ -38,6 +39,10 @@ const SignIn = () => {
         }
 
         if (signIn.status === 'complete') {
+            posthog.capture('sign_in_completed', {
+                authentication_method: 'password',
+            });
+
             await signIn.finalize({
                 navigate: ({ session, decorateUrl }) => {
                     if (session?.currentTask) {
@@ -75,6 +80,10 @@ const SignIn = () => {
         await signIn.mfa.verifyEmailCode({ code });
 
         if (signIn.status === 'complete') {
+            posthog.capture('sign_in_completed', {
+                authentication_method: 'email_code',
+            });
+
             await signIn.finalize({
                 navigate: ({ session, decorateUrl }) => {
                     if (session?.currentTask) {
